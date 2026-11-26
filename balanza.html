@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=none"
+    />
+    <title>Balance de Salud Mental y Laboral</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <script src="https://unpkg.com/drag-drop-touch"></script>
+
+    <style>
+      :root {
+        --orange-gradient: linear-gradient(135deg, #ff6b6b, #ff8e53);
+        --orange-glow: rgba(255, 107, 107, 0.4);
+        --green-gradient: linear-gradient(135deg, #11998e, #38ef7d);
+        --green-glow: rgba(56, 239, 125, 0.4);
+        --gold-light: #fdeb71;
+        --gold-mid: #f8d800;
+        --gold-dark: #c79c00;
+        --metal-gradient: linear-gradient(
+          90deg,
+          var(--gold-dark) 0%,
+          var(--gold-light) 25%,
+          var(--gold-mid) 50%,
+          var(--gold-light) 75%,
+          var(--gold-dark) 100%
+        );
+        --metal-vertical: linear-gradient(
+          180deg,
+          var(--gold-dark) 0%,
+          var(--gold-light) 30%,
+          var(--gold-mid) 70%,
+          var(--gold-dark) 100%
+        );
+        --bg-color: #e0e5ec;
+        --text-main: #2d3748;
+      }
+
+      * {
+        box-sizing: border-box;
+        font-family: "Poppins", sans-serif;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* Evita scroll elástico en móviles para no interrumpir el arrastre */
+      body,
+      html {
+        overscroll-behavior-y: none;
+      }
+
+      body {
+        background-color: var(--bg-color);
+        background-image:
+          radial-gradient(
+            at 0% 0%,
+            rgba(255, 142, 83, 0.15) 0px,
+            transparent 50%
+          ),
+          radial-gradient(
+            at 100% 100%,
+            rgba(56, 239, 125, 0.15) 0px,
+            transparent 50%
+          );
+        background-attachment: fixed;
+        color: var(--text-main);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 15px;
+      }
+
+      .dashboard {
+        width: 100%;
+        max-width: 1200px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .header {
+        text-align: center;
+        margin-bottom: 5px;
+        animation: slideDown 0.6s ease-out;
+      }
+      .header h1 {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: #1a202c;
+        letter-spacing: -0.5px;
+      }
+      .header p {
+        color: #718096;
+        font-size: 0.85rem;
+        margin-top: 5px;
+      }
+
+      /* PANTALLA DIVIDIDA EN MOBILE */
+      .main-content {
+        display: flex;
+        flex-direction: column; /* Apilado en mobile */
+        gap: 20px;
+      }
+
+      .glass-panel {
+        background: rgba(255, 255, 255, 0.6);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        border-radius: 20px;
+        padding: 20px;
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.05);
+      }
+
+      /* 1. LA BALANZA VA PRIMERO EN MOBILE (order: 1) */
+      .scale-panel {
+        order: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding-top: 25px;
+        padding-bottom: 15px;
+        position: relative;
+      }
+
+      /* Escalado de balanza para que quepa en celular */
+      .scale-wrapper {
+        position: relative;
+        width: 100%;
+        max-width: 380px;
+        height: 270px;
+        transform: scale(0.8); /* 20% más pequeña visualmente */
+        transform-origin: top center;
+      }
+
+      /* 2. LAS ETIQUETAS VAN ABAJO EN MOBILE CON SCROLL INTERNO (order: 2) */
+      .tags-panel {
+        order: 2;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        max-height: 38vh; /* Se limita a casi un tercio de la pantalla */
+        overflow-y: auto; /* Activa la barra de scroll */
+        padding-right: 10px;
+      }
+
+      /* Estilo de la barra de scroll */
+      .tags-panel::-webkit-scrollbar {
+        width: 6px;
+      }
+      .tags-panel::-webkit-scrollbar-thumb {
+        background: #cbd5e0;
+        border-radius: 10px;
+      }
+
+      .scroll-hint {
+        font-size: 0.75rem;
+        color: #a0aec0;
+        text-align: center;
+        margin-bottom: -10px;
+        font-style: italic;
+      }
+
+      .tag-group-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #4a5568;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .tag-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        min-height: 50px;
+        padding-bottom: 10px;
+      }
+
+      .tag {
+        width: max-content;
+        padding: 8px 16px;
+        color: white;
+        border-radius: 30px;
+        cursor: grab;
+        font-weight: 600;
+        font-size: 0.8rem;
+        user-select: none;
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        animation: float 4s ease-in-out infinite;
+        z-index: 20;
+      }
+      .tag:nth-child(even) {
+        animation-delay: 1s;
+      }
+      .tag:nth-child(3n) {
+        animation-delay: 2s;
+      }
+      .tag:hover {
+        transform: translateY(-5px) scale(1.05);
+        box-shadow: 0 12px 20px rgba(0, 0, 0, 0.15);
+        filter: brightness(1.1);
+        animation-play-state: paused;
+      }
+      .tag:active {
+        cursor: grabbing;
+        transform: scale(0.95);
+      }
+      .tag.orange {
+        background: var(--orange-gradient);
+        box-shadow: 0 4px 15px var(--orange-glow);
+      }
+      .tag.green {
+        background: var(--green-gradient);
+        box-shadow: 0 4px 15px var(--green-glow);
+      }
+
+      /* ESTRUCTURA BALANZA */
+      .scale-base {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 180px;
+        height: 30px;
+        background: linear-gradient(to right, #2d3748, #4a5568, #2d3748);
+        border-radius: 50% 50% 10px 10px;
+        box-shadow:
+          0 15px 25px rgba(0, 0, 0, 0.2),
+          inset 0 5px 5px rgba(255, 255, 255, 0.1);
+        z-index: 1;
+      }
+      .scale-pillar {
+        position: absolute;
+        bottom: 25px;
+        left: calc(50% - 9px);
+        width: 18px;
+        height: 260px;
+        background: var(--metal-gradient);
+        border-radius: 10px;
+        z-index: 3;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+      }
+      .scale-pillar::before {
+        content: "";
+        position: absolute;
+        bottom: 30px;
+        left: -7px;
+        width: 32px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--metal-gradient);
+        box-shadow: 0 4px 4px rgba(0, 0, 0, 0.2);
+      }
+      .pillar-top {
+        position: absolute;
+        top: -25px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 0;
+        height: 0;
+        border-left: 15px solid transparent;
+        border-right: 15px solid transparent;
+        border-bottom: 35px solid var(--gold-mid);
+        z-index: 5;
+        filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.2));
+      }
+      .beam-wrapper {
+        position: absolute;
+        top: 40px;
+        left: 0;
+        width: 100%;
+        height: 20px;
+        z-index: 4;
+      }
+      .beam {
+        position: relative;
+        width: 100%;
+        height: 14px;
+        background: var(--metal-gradient);
+        border-radius: 10px;
+        transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        transform-origin: center center;
+        box-shadow: 0 5px 10px rgba(0, 0, 0, 0.3);
+      }
+      .beam::before {
+        content: "";
+        position: absolute;
+        top: -12px;
+        left: calc(50% - 18px);
+        width: 36px;
+        height: 36px;
+        background: var(--metal-vertical);
+        border-radius: 50%;
+        border: 3px solid #2d3748;
+      }
+      .pan-container {
+        position: absolute;
+        top: 5px;
+        width: 130px;
+        height: 190px;
+        transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        transform-origin: top center;
+        z-index: 10;
+      }
+      .pan-container.left {
+        left: 0;
+      }
+      .pan-container.right {
+        right: 0;
+      }
+      .strings {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 110px;
+        height: 150px;
+        border-left: 2px solid var(--gold-dark);
+        border-right: 2px solid var(--gold-dark);
+        clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+      }
+      .bowl {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 130px;
+        height: 40px;
+        background: var(--metal-gradient);
+        border-radius: 5px 5px 70px 70px;
+        box-shadow:
+          inset 0 10px 15px rgba(0, 0, 0, 0.2),
+          0 10px 20px rgba(0, 0, 0, 0.3);
+        border: 1px solid var(--gold-dark);
+        border-top: 4px solid var(--gold-dark);
+      }
+      .color-indicator {
+        position: absolute;
+        bottom: -35px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        padding: 4px 12px;
+        border-radius: 20px;
+        color: white;
+        opacity: 0.9;
+      }
+      .pan-container.left .color-indicator {
+        background: var(--orange-gradient);
+        box-shadow: 0 0 15px var(--orange-glow);
+      }
+      .pan-container.right .color-indicator {
+        background: var(--green-gradient);
+        box-shadow: 0 0 15px var(--green-glow);
+      }
+      .glow-zone {
+        position: absolute;
+        bottom: 25px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 80px;
+        height: 10px;
+        border-radius: 50%;
+        filter: blur(10px);
+        z-index: 14;
+      }
+      .pan-container.left .glow-zone {
+        background: var(--orange-glow);
+      }
+      .pan-container.right .glow-zone {
+        background: var(--green-glow);
+      }
+
+      /* ZONA PARA SOLTAR Y EFECTO BARAJA */
+      .drop-zone {
+        position: absolute;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 150px;
+        min-height: 140px;
+        display: flex;
+        flex-direction: column-reverse;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 0;
+        padding-bottom: 5px;
+        z-index: 15;
+        border-radius: 12px;
+        transition: all 0.3s;
+      }
+      .drop-zone.drag-over {
+        background: rgba(255, 255, 255, 0.4);
+        border: 2px dashed;
+        transform: translateX(-50%) scale(1.05);
+      }
+      #orange-plate.drag-over {
+        border-color: #ff6b6b;
+      }
+      #green-plate.drag-over {
+        border-color: #11998e;
+      }
+
+      .drop-zone .tag {
+        font-size: 0.7rem;
+        padding: 5px 12px;
+        max-width: 130px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-bottom: -18px;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.15);
+        animation: none;
+      }
+      .drop-zone .tag:first-child {
+        margin-bottom: 0;
+      }
+      .drop-zone:hover .tag {
+        margin-bottom: 2px;
+        max-width: 140px;
+      }
+
+      /* BOTONES DE ACCIÓN */
+      .actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 15px;
+        width: 100%;
+        flex-direction: row;
+      }
+      button {
+        width: 50%;
+        padding: 14px 10px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+        border-radius: 14px;
+        transition: all 0.3s;
+      }
+      button:active {
+        transform: scale(0.95);
+      }
+      button.primary {
+        background: #2d3748;
+        color: white;
+        box-shadow: 0 8px 15px rgba(45, 55, 72, 0.3);
+      }
+      button.primary:hover {
+        background: #1a202c;
+        transform: translateY(-2px);
+      }
+      button.secondary {
+        background: white;
+        color: #4a5568;
+        border: 2px solid #e2e8f0;
+      }
+      button.secondary:hover {
+        background: #f7fafc;
+        border-color: #cbd5e0;
+        transform: translateY(-2px);
+      }
+
+      /* MODAL EMERGENTE */
+      .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        z-index: 1000;
+        display: none;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+      .modal-overlay.active {
+        opacity: 1;
+      }
+      .modal-content {
+        background: white;
+        border-radius: 24px;
+        max-width: 450px;
+        width: 100%;
+        padding: 30px 25px 25px;
+        position: relative;
+        transform: translateY(30px) scale(0.9);
+        transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+        text-align: center;
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+        border-top: 8px solid;
+      }
+      .modal-overlay.active .modal-content {
+        transform: translateY(0) scale(1);
+      }
+      .close-btn {
+        position: absolute;
+        top: 10px;
+        right: 15px;
+        background: none;
+        border: none;
+        box-shadow: none;
+        width: auto;
+        padding: 0;
+        font-size: 1.8rem;
+        color: #a0aec0;
+        cursor: pointer;
+        transition: color 0.2s;
+      }
+      .modal-body h2 {
+        font-size: 1.3rem;
+        margin-bottom: 12px;
+      }
+      .modal-body p {
+        font-size: 0.95rem;
+        line-height: 1.5;
+        color: #4a5568;
+      }
+
+      @keyframes float {
+        0% {
+          transform: translateY(0px);
+        }
+        50% {
+          transform: translateY(-8px);
+        }
+        100% {
+          transform: translateY(0px);
+        }
+      }
+      @keyframes slideDown {
+        from {
+          opacity: 0;
+          transform: translateY(-20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* RESTAURAR ORDEN Y TAMAÑO PARA PC / TABLETS GRANDES */
+      @media (min-width: 900px) {
+        .header h1 {
+          font-size: 2.2rem;
+        }
+        .header p {
+          font-size: 1rem;
+        }
+        .scroll-hint {
+          display: none;
+        }
+
+        .main-content {
+          flex-direction: row;
+          align-items: flex-start;
+        }
+
+        /* Etiquetas a la Izquierda en PC */
+        .tags-panel {
+          order: 1;
+          flex: 1.2;
+          max-height: none;
+          overflow-y: visible;
+          padding-right: 0;
+        }
+
+        /* Balanza a la Derecha en PC */
+        .scale-panel {
+          order: 2;
+          flex: 1;
+          position: sticky;
+          top: 20px;
+        }
+        .scale-wrapper {
+          transform: scale(1);
+          height: 350px;
+        }
+        .actions {
+          margin-top: 40px;
+        }
+        button {
+          padding: 16px 24px;
+          font-size: 1.05rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dashboard">
+      <div class="header">
+        <h1>Balance de Bienestar</h1>
+        <p>Clasifica los factores arrastrándolos a la balanza.</p>
+      </div>
+
+      <div class="main-content">
+        <div class="glass-panel scale-panel">
+          <div class="scale-wrapper">
+            <div class="scale-base"></div>
+            <div class="scale-pillar"><div class="pillar-top"></div></div>
+            <div class="beam-wrapper">
+              <div class="beam" id="beam">
+                <div class="pan-container left" id="pan-orange">
+                  <div class="strings"></div>
+                  <div class="bowl"></div>
+                  <div class="glow-zone"></div>
+                  <div class="color-indicator">Rojo</div>
+                  <div
+                    class="drop-zone"
+                    id="orange-plate"
+                    ondrop="drop(event, 'orange')"
+                    ondragover="allowDrop(event)"
+                    ondragleave="dragLeave(event)"
+                  ></div>
+                </div>
+                <div class="pan-container right" id="pan-green">
+                  <div class="strings"></div>
+                  <div class="bowl"></div>
+                  <div class="glow-zone"></div>
+                  <div class="color-indicator">Verde</div>
+                  <div
+                    class="drop-zone"
+                    id="green-plate"
+                    ondrop="drop(event, 'green')"
+                    ondragover="allowDrop(event)"
+                    ondragleave="dragLeave(event)"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="primary" onclick="showDiagnosis()">Resultado</button>
+            <button class="secondary" onclick="resetExercise()">
+              Reiniciar
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-panel tags-panel">
+          <p class="scroll-hint">👇 Desliza aquí para ver más etiquetas</p>
+
+          <div>
+            <div
+              class="tag-group"
+              id="mixed-group"
+              ondrop="drop(event, 'all')"
+              ondragover="allowDrop(event)"
+            >
+              <div
+                class="tag orange"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="o01"
+              >
+                Consumo de sustancias psicoactivas
+              </div>
+              <div
+                class="tag orange"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="o02"
+              >
+                Aislamiento
+              </div>
+              <div
+                class="tag orange"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="o03"
+              >
+                Insomnio
+              </div>
+              <div
+                class="tag orange"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="o04"
+              >
+                Falta de apetito
+              </div>
+              <div
+                class="tag orange"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="o05"
+              >
+                Malestar físico
+              </div>
+              <div
+                class="tag orange"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="o06"
+              >
+                Irritabilidad
+              </div>
+              <div
+                class="tag orange"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="o07"
+              >
+                Mucho tiempo en redes sociales
+              </div>
+              <div
+                class="tag orange"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="o08"
+              >
+                Dificultad para cumplir tareas
+              </div>
+              <div
+                class="tag orange"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="o09"
+              >
+                Poco movimiento corporal
+              </div>
+              <div
+                class="tag orange"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="o10"
+              >
+                Desánimo constante
+              </div>
+              <div
+                class="tag orange"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="o11"
+              >
+                Conflictos con compañeros
+              </div>
+            </div>
+          </div>
+          <div style="margin-top: 5px">
+            <div
+              class="tag-group"
+              id="mixed-group"
+              ondrop="drop(event, 'all')"
+              ondragover="allowDrop(event)"
+            >
+              <div
+                class="tag green"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="g01"
+              >
+                Actividad física
+              </div>
+              <div
+                class="tag green"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="g02"
+              >
+                Dormir y descansar
+              </div>
+              <div
+                class="tag green"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="g03"
+              >
+                Contacto con seres queridos
+              </div>
+              <div
+                class="tag green"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="g04"
+              >
+                Actividades de ocio
+              </div>
+              <div
+                class="tag green"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="g05"
+              >
+                Escuchar música
+              </div>
+              <div
+                class="tag green"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="g06"
+              >
+                Contacto con naturaleza
+              </div>
+              <div
+                class="tag green"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="g07"
+              >
+                Establecimiento de límites interpersonales
+              </div>
+              <div
+                class="tag green"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="g08"
+              >
+                Escritura
+              </div>
+              <div
+                class="tag green"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="g09"
+              >
+                Lectura
+              </div>
+              <div
+                class="tag green"
+                draggable="true"
+                ondragstart="drag(event)"
+                id="g10"
+              >
+                Alimentación balanceada
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="result-modal" class="modal-overlay">
+      <div class="modal-content" id="modal-content">
+        <button class="close-btn" onclick="closeModal()">×</button>
+        <div class="modal-body" id="modal-body"></div>
+        <button
+          class="primary"
+          style="margin-top: 25px; width: 100%"
+          onclick="closeModal()"
+        >
+          Entendido
+        </button>
+      </div>
+    </div>
+
+    <script>
+      function allowDrop(ev) {
+        ev.preventDefault();
+        if (
+          ev.currentTarget.classList.contains("drop-zone") ||
+          ev.currentTarget.classList.contains("tag-group")
+        ) {
+          ev.currentTarget.classList.add("drag-over");
+        }
+      }
+
+      function dragLeave(ev) {
+        ev.currentTarget.classList.remove("drag-over");
+      }
+      function drag(ev) {
+        ev.dataTransfer.setData("text", ev.target.id);
+      }
+
+      function drop(ev, allowedColor) {
+        ev.preventDefault();
+        ev.currentTarget.classList.remove("drag-over");
+        var data = ev.dataTransfer.getData("text");
+        var draggedElement = document.getElementById(data);
+
+        // Acepta la etiqueta si el destino es 'all' (contenedor principal) o si el color coincide (balanza)
+        if (
+          allowedColor === "all" ||
+          draggedElement.classList.contains(allowedColor)
+        ) {
+          ev.currentTarget.appendChild(draggedElement);
+          updateBalance();
+        } else {
+          alert(
+            "💡 Ups, ¡ese no es su lugar! Fíjate en los colores de la balanza.",
+          );
+        }
+      }
+
+      function updateBalance() {
+        let orangeCount = document
+          .getElementById("orange-plate")
+          .querySelectorAll(".tag").length;
+        let greenCount = document
+          .getElementById("green-plate")
+          .querySelectorAll(".tag").length;
+        let difference = greenCount - orangeCount;
+
+        let rotation = Math.max(Math.min(difference * 2.5, 20), -20);
+        document.getElementById("beam").style.transform =
+          `rotate(${rotation}deg)`;
+        document.getElementById("pan-orange").style.transform =
+          `rotate(${-rotation}deg)`;
+        document.getElementById("pan-green").style.transform =
+          `rotate(${-rotation}deg)`;
+      }
+
+      function showDiagnosis() {
+        let orangeCount = document
+          .getElementById("orange-plate")
+          .querySelectorAll(".tag").length;
+        let greenCount = document
+          .getElementById("green-plate")
+          .querySelectorAll(".tag").length;
+
+        if (orangeCount === 0 && greenCount === 0) {
+          alert("¡Arrastra algunas etiquetas a la báscula primero!");
+          return;
+        }
+
+        const modalBody = document.getElementById("modal-body");
+        const modalContent = document.getElementById("modal-content");
+
+        if (orangeCount > greenCount) {
+          modalContent.style.borderTopColor = "#FF6B6B";
+          modalBody.innerHTML =
+            "<h2 style='color: #FF6B6B;'>⚠️ Alerta</h2><p>Es necesario implementar más pautas de autocuidado. Si requieres de un apoyo extra, no dudes en contactar al equipo psicosocial de la Defensoría. </p>";
+        } else if (greenCount > orangeCount) {
+          modalContent.style.borderTopColor = "#11998E";
+          modalBody.innerHTML =
+            "<h2 style='color: #11998E;'>✅ Excelente Balance</h2><p>¡Genial! Continua con estas acciones que te ayudarán a mantener tu salud mental y física. Presta atención a si esto llega a cambiar.</p>";
+        } else {
+          modalContent.style.borderTopColor = "#F8D800";
+          modalBody.innerHTML =
+            "<h2 style='color: #C79C00;'>⚖️ Atención </h2><p>Haz hecho un gran esfuerzo para cuidarte pero tal vez necesites implementar más pautas de autocuidado. Sigue prestando atención a tus indicadores de alerta.</p>";
+        }
+
+        const modalOverlay = document.getElementById("result-modal");
+        modalOverlay.style.display = "flex";
+        setTimeout(() => {
+          modalOverlay.classList.add("active");
+        }, 10);
+      }
+
+      function closeModal() {
+        const modalOverlay = document.getElementById("result-modal");
+        modalOverlay.classList.remove("active");
+        setTimeout(() => {
+          modalOverlay.style.display = "none";
+        }, 300);
+      }
+
+      function resetExercise() {
+        const mixedGroup = document.getElementById("mixed-group");
+
+        // Selecciona todas las etiquetas
+        const allTags = Array.from(document.querySelectorAll(".tag"));
+
+        // Este pequeño truco las mezcla de forma aleatoria
+        allTags.sort(() => Math.random() - 0.5);
+
+        // Devuelve todas las etiquetas ya mezcladas al contenedor principal
+        allTags.forEach((tag) => mixedGroup.appendChild(tag));
+
+        updateBalance();
+      }
+      window.onload = resetExercise;
+    </script>
+  </body>
+</html>
